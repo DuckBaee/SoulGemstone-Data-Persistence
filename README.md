@@ -1,81 +1,91 @@
-# Soul Gemstone Data Persistence
+# Soul Gemstone - Data Persistence
 
-이 저장소는 실행 가능한 Unity 프로젝트가 아니다. Soul Gemstone 팀 프로젝트에서 직접 구현한 데이터 저장 코드와 JSON에서 SQLite로 구조를 변경한 과정을 채용 검토 목적으로 전시한다.
+게임잼 팀 프로젝트 **Soul Gemstone**에서 제가 맡았던 데이터 저장 구조를 정리한 저장소입니다.
 
-## 핵심 사례
+처음에는 일기 기록을 JSON 파일 하나에 저장했습니다. 모든 기록이 `DailyLogData` 목록에 들어가고, 같은 주차의 기록은 `logGroup` 문자열로 구분하는 구조였습니다.
 
-초기 구현은 `DailyLogData`의 평면 목록을 JSON 파일 하나에 저장하고 `logGroup` 문자열로 기록을 분류했다. 이후 주간 기록과 일기를 독립적으로 다루기 위해 `BookData`와 `DiaryData`를 분리하고 `BookID`로 연결하는 SQLite 구조로 변경했다.
+개발을 진행하면서 주간 기록 자체에도 기간, 완료 여부, 체크리스트 결과 같은 데이터가 필요해졌습니다. 그래서 주간 기록을 `BookData`, 하루 일기를 `DiaryData`로 나누고 `BookID`로 연결하는 SQLite 구조로 변경했습니다.
 
-최종 로드 과정은 다음과 같다.
+이 저장소는 당시 작성한 코드를 보여주기 위한 소스 저장소입니다. 실행 가능한 Unity 프로젝트로 다시 만들지는 않았습니다.
+
+## 제가 구현한 부분
+
+- `BookData`와 `DiaryData`의 1:N 데이터 모델
+- Book/Diary 테이블 생성과 데이터 저장
+- `BookID`를 이용한 Diary 조회
+- DB Row를 C# 객체로 변환하고 `BookData._diaryDatas`에 다시 연결하는 로드 과정
+- 기존 JSON 방식과 SQLite 방식의 구조 비교
+
+UI 코드는 팀 작업 범위와 섞여 있어 이 저장소에는 포함하지 않았습니다.
+
+## 가장 중요하게 본 부분
+
+SQLite를 사용했다는 사실보다, DB에 나뉘어 저장된 Book과 Diary를 게임에서 사용하던 객체 구조로 다시 복원하는 과정에 집중했습니다.
 
 ```text
 BookData Row
-→ BookData Object
-→ SELECT DiaryData WHERE BookID = @BookID
-→ DiaryData Objects
-→ BookData._diaryDatas
+→ BookData Object 생성
+→ BookID가 같은 DiaryData 조회
+→ DiaryData Object List 생성
+→ BookData._diaryDatas에 연결
 ```
 
-## 코드 구성
+저장할 때는 객체 그래프를 부모 행과 자식 행으로 나누고, 불러올 때는 반대로 관계 ID를 기준으로 객체 그래프를 복원합니다.
 
-### Final SQLite
+## 코드 보기
 
-- [`Classes.cs`](Source/SQLite/Classes.cs): `BookData`, `DiaryData` 런타임 모델
-- [`DatabaseManager.cs`](Source/SQLite/DatabaseManager.cs): Table 생성, Book/Diary 저장, ID 기반 조회, 객체 그래프 복원
+- [`DatabaseManager.cs`](Source/SQLite/DatabaseManager.cs)
+  - `CreateBookTable()` / `CreateDiaryTable()`
+  - `InsertBookData()` / `InsertDiaryData()`
+  - `LoadBookData()` / `LoadDiaryDataForBook()`
+- [`Classes.cs`](Source/SQLite/Classes.cs)
+  - `BookData`, `DiaryData` 런타임 모델
+- [`DailyLogManager.cs`](Evolution/01_JSON_Prototype/DailyLogManager.cs)
+  - SQLite로 바꾸기 전 JSON 구현 (`c7ba958` 시점)
 
-먼저 검토할 메서드:
+## Before / After
 
-1. `LoadBookData()` / `LoadDiaryDataForBook()`
-2. `CreateBookTable()` / `CreateDiaryTable()`
-3. `InsertBookData()` / `InsertDiaryData()`
+| 관점 | JSON 방식 | SQLite 방식 |
+|---|---|---|
+| 데이터 구조 | `DailyLogData`의 평면 목록 | `BookData` 1:N `DiaryData` |
+| 관계 표현 | `logGroup` 문자열 | `BookID` |
+| 추가 | 전체 목록을 다시 직렬화해 파일 덮어쓰기 | Book/Diary 행 단위 INSERT |
+| 조회 | 전체 로드 후 `FindAll()` | `BookID` 조건으로 SELECT |
+| 객체 복원 | `List<DailyLogData>` | Book 안에 Diary List 연결 |
 
-### Evolution
+자세한 흐름은 [`Architecture.md`](Docs/Architecture.md), 코드 기준 비교는 [`BeforeAfter.md`](Docs/BeforeAfter.md)에서 볼 수 있습니다.
 
-- [`DailyLogManager.cs`](Evolution/01_JSON_Prototype/DailyLogManager.cs): SQLite 전환 직전 JSON Prototype (`c7ba958`)
-
-```text
-JSON Prototype
-DailyLogData[] + logGroup + whole-file serialization
-                       ↓
-SQLite Final
-BookData 1:N DiaryData + BookID + row mapping
-```
-
-## 문서
-
-- [`Architecture.md`](Docs/Architecture.md): 스키마와 저장·복원 흐름
-- [`BeforeAfter.md`](Docs/BeforeAfter.md): JSON과 SQLite 구조 비교
-- [`Provenance.md`](Docs/Provenance.md): Git 작성자 및 원본 Commit 근거
-- [`KnownLimitations.md`](Docs/KnownLimitations.md): 원본 코드에서 확인된 제한사항
-
-## 저장소 범위
-
-포함:
-
-- 본인 작성이 확인된 C# 원본 파일
-- JSON → SQLite 전환을 보여주는 실제 Git 과거 버전
-- 코드 관계와 제한사항을 설명하는 문서
-
-포함하지 않음:
-
-- Unity Scene, Prefab, GameObject, `.meta`
-- `Assets`, `Packages`, `ProjectSettings` 구조
-- SQLite DLL 및 Android native binary
-- 실행을 위한 Stub, Mock, Interface 또는 대체 구현
-- 팀원의 코드와 외부 Asset
-
-## 원본 의존성
-
-원 프로젝트는 Unity 2022.3, `Mono.Data.Sqlite`, desktop/Android native SQLite library를 사용했다. 이 저장소는 소스 검토용이므로 해당 실행 의존성을 포함하지 않는다.
-
-## Android 자료
+## Android 실행 화면
 
 ![Soul Gemstone Android 실행 화면](Docs/Images/android-running.png)
 
-위 이미지는 1080×2340 Android 기기 실행 화면이다. 주간 Book 기간과 일기 작성 UI가 기기에서 표시되는 결과를 보여준다.
+Android 기기에서 실행한 화면입니다. 주간 Book의 기간과 일기 작성 화면이 실제 기기에서 표시되는 모습을 확인했습니다.
 
-원 프로젝트에는 Android용 SQLite native plugin 설정이 존재하지만, 해당 바이너리는 이 저장소에 포함하지 않는다. 이 화면은 Android 앱 실행 결과이며, 화면만으로 SQLite 저장·조회 성공까지 검증했다고 주장하지 않는다.
+원 프로젝트에는 Android용 SQLite native plugin 설정이 있지만 외부 바이너리는 이 저장소에 넣지 않았습니다. 이 스크린샷은 앱 실행 결과이며, SQLite 저장 성공 자체를 증명하는 로그 화면은 아닙니다.
 
-## 작성자
+## 당시 구현에서 아쉬웠던 점
 
-데이터 관련 코드는 Git 사용자 `duckbaee <joy1655918@gmail.com>`가 작성했다. 자세한 근거는 [`Provenance.md`](Docs/Provenance.md)를 참고한다.
+게임잼 당시 코드를 그대로 보존했기 때문에 데모용 초기화와 샘플 데이터가 남아 있습니다. `DatabaseManager.Start()`에서 DB를 비운 뒤 샘플 데이터를 넣으며, Android DB 경로도 `Application.dataPath`를 사용합니다.
+
+또한 Book 전체를 읽은 뒤 Book마다 Diary를 조회하는 구조이고 transaction이나 UPDATE 구현은 없습니다. 지금 다시 만든다면 `persistentDataPath`, transaction, 명확한 CRUD 분리와 조회 최적화를 먼저 적용할 것입니다.
+
+더 자세한 내용은 [`KnownLimitations.md`](Docs/KnownLimitations.md)에 정리했습니다.
+
+## 저장소 구성
+
+```text
+SoulGemstone-Data-Persistence/
+├─ Source/SQLite/                 # 최종 SQLite 구현
+├─ Evolution/01_JSON_Prototype/  # 전환 전 JSON 구현
+└─ Docs/                          # 구조, 비교, 출처, 실행 화면
+```
+
+Unity Scene, Prefab, 외부 SQLite 바이너리와 팀원의 코드는 포함하지 않았습니다. 전시한 `.cs` 파일은 원본을 수정하지 않고 복사했으며, 파일 출처와 커밋은 [`Provenance.md`](Docs/Provenance.md)에 남겼습니다.
+
+## 개발 환경
+
+- Unity 2022.3.27f1
+- C#
+- SQLite / `Mono.Data.Sqlite`
+- JSON / `JsonUtility`
+- Android

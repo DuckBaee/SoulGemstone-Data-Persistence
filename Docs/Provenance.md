@@ -1,46 +1,34 @@
-# Provenance
+# 원본 코드와 변경 이력
 
-## Original project
+팀 프로젝트에서 제가 작성한 데이터 관련 코드만 구분하기 위해 원본 위치와 커밋을 남겼습니다. 전시한 `.cs` 파일은 가독성을 이유로 다시 작성하지 않고 원본 그대로 복사했습니다.
 
-- Project: Soul Gemstone
-- Unity version: 2022.3.27f1
-- Original working tree: `C:\Users\joy16\Soul-Gemstone`
-- Personal Git identity: `duckbaee <joy1655918@gmail.com>`
+## 프로젝트 정보
 
-이 저장소는 실행 가능한 프로젝트 복제본이 아니다. 원본 팀 프로젝트에서 본인 작성이 확인된 데이터 관련 C# 파일만 복사하여 전시한다.
+- 프로젝트: Soul Gemstone
+- Unity: 2022.3.27f1
+- 원본 저장소 경로: `C:\Users\joy16\Soul-Gemstone`
+- 작업 당시 Git 사용자: `duckbaee <joy1655918@gmail.com>`
 
-## Selected source
+## 가져온 코드
 
-| Portfolio file | Original source | Commit | Author status |
-|---|---|---|---|
-| `Source/SQLite/Classes.cs` | `Assets/Scripts/SQLite/Classes.cs` | Working tree, identical to `df06673` | 본인 작성 확인 |
-| `Source/SQLite/DatabaseManager.cs` | `Assets/Scripts/SQLite/DatabaseManager.cs` | Working tree, identical to `df06673` | 본인 작성 확인 |
-| `Evolution/01_JSON_Prototype/DailyLogManager.cs` | `Assets/Scripts/DailyLogManager.cs` | `c7ba958` | 본인 작성 확인 |
+| 이 저장소의 파일 | 원본 위치 | 기준 시점 |
+|---|---|---|
+| `Source/SQLite/Classes.cs` | `Assets/Scripts/SQLite/Classes.cs` | Working tree, `df06673`과 동일 |
+| `Source/SQLite/DatabaseManager.cs` | `Assets/Scripts/SQLite/DatabaseManager.cs` | Working tree, `df06673`과 동일 |
+| `Evolution/01_JSON_Prototype/DailyLogManager.cs` | `Assets/Scripts/DailyLogManager.cs` | `c7ba958` |
 
-현재 Git blame 기준:
+원본 Git blame에서 `DatabaseManager.cs`, `Classes.cs`, 그리고 `c7ba958` 시점의 `DailyLogManager.cs`는 모두 `duckbaee`가 작성한 것으로 확인했습니다.
 
-- `DatabaseManager.cs`: 238/238 lines authored by `duckbaee`
-- `Classes.cs`: 63/63 lines authored by `duckbaee`
-- `c7ba958`의 `DailyLogManager.cs`: 전체 line authored by `duckbaee`
+## 구현 변화
 
-## Meaningful history
-
-| Stage | Commit | Date | Meaning |
+| 단계 | Commit | 날짜 | 변경 내용 |
 |---|---|---|---|
 | JSON Prototype | `c7ba958` | 2024-07-17 | 평면 JSON 로그, 문자열 그룹, UI 입력과 전체 파일 저장 |
-| SQLite Redesign | `711d501` | 2024-07-17 | Book/Diary Table, BookID 관계, INSERT/SELECT/Mapping 도입 |
-| Final Data Model | `df06673` | 2024-07-17 | 최종 데이터 필드와 저장 매개변수 반영 |
+| SQLite Redesign | `711d501` | 2024-07-17 | Book/Diary 테이블, BookID 관계, INSERT/SELECT/Mapping 도입 |
+| Final Data Model | `df06673` | 2024-07-17 | 최종 데이터 필드와 저장 parameter 반영 |
 
-`c5d97e1`, `52c1376`, `f41bd78`은 중간 구현 및 필드 조정 이력으로, 별도 코드 Snapshot을 전시하지 않는다.
+중간 커밋인 `c5d97e1`, `52c1376`, `f41bd78`에는 구현 중 필드 조정이 들어 있습니다. 변화가 가장 잘 보이는 JSON 시점과 최종 SQLite 코드만 이 저장소에 넣었습니다.
 
-## Excluded ownership and dependencies
+## 포함하지 않은 것
 
-- Unity, TextMesh Pro, URP: external packages
-- Mono.Data.Sqlite and native sqlite library: external dependencies
-- Cube/Tetrahedron test code: Alice 계정이 추가한 코드
-- Scene/Prefab/ProjectSettings: 코드 검토 범위에서 제외
-- Merge commits by `jacob015`: 개인 구현 코드로 분류하지 않음
-
-## Copy policy
-
-선정된 `.cs` 파일은 using, 주석, 공백, 줄바꿈을 포함해 수정하지 않고 복사한다. 코드 품질 관련 평가는 `KnownLimitations.md`에만 기록한다.
+Unity Scene과 Prefab, 팀원이 작성한 코드, Unity·TextMesh Pro·URP 같은 외부 패키지, SQLite DLL과 Android native library는 제외했습니다. 이 저장소의 목적은 게임을 다시 실행하는 것이 아니라 제가 맡았던 저장 구조와 코드를 보여주는 것입니다.
