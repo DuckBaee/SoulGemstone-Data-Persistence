@@ -1,4 +1,4 @@
-# Soul Gemstone - Data Persistence
+# SoulGemstone-Data
 
 게임잼 팀 프로젝트 **Soul Gemstone**에서 제가 맡았던 데이터 저장 구조를 정리한 저장소입니다.
 
